@@ -77,11 +77,14 @@ public class GameEngineTest {
     }
 
     @Test
-    public void dice_threeConsecutiveSixes_detected() {
+    public void dice_afterTwoSixes_nextRollIsFourOrFive() {
         diceEngine.roll(true, 6);
         diceEngine.roll(true, 6);
-        diceEngine.roll(true, 6);
-        assertTrue(diceEngine.isThreeConsecutiveSixes());
+        int third = diceEngine.roll(true, 6);
+        assertTrue("Third roll after two sixes must be 4 or 5",
+                third == 4 || third == 5);
+        assertEquals(0, diceEngine.getConsecutiveSixes());
+        assertFalse(diceEngine.isThreeConsecutiveSixes());
     }
 
     // ─── TurnManager ───────────────────────────────────────────────────────────

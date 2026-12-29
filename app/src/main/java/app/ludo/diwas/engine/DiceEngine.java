@@ -24,6 +24,12 @@ public class DiceEngine {
             result = random.nextInt(6) + 1;
         }
 
+        // A third consecutive six is never allowed: after two sixes,
+        // force the next result to be either 4 or 5.
+        if (consecutiveSixes >= 2) {
+            result = 4 + random.nextInt(2);
+        }
+
         lastRoll = result;
         if (result == 6) {
             consecutiveSixes++;

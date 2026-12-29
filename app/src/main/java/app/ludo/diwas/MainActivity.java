@@ -1153,6 +1153,9 @@ public class MainActivity extends AppCompatActivity {
         /** Fixed-dice value queued by the Controller — consumed by the next roll. */
         Integer controlledValue = null;
 
+        /** Prevent more than two sixes in a row for this player's dice. */
+        int consecutiveSixes = 0;
+
         /** One-shot value queued by the secret cheat's "immediate six on
          *  activation" rule. Unlike controlledValue this is NOT sticky —
          *  it is cleared the instant it's used, so the very next roll
@@ -1336,6 +1339,17 @@ public class MainActivity extends AppCompatActivity {
                         if (n >= 1 && n <= 6) ch = n;
                     } catch (Exception e) {}
                 }
+                // After two consecutive sixes, the next roll is restricted
+                // to 4 or 5 (including controller/cheat overrides).
+                if (consecutiveSixes >= 2) {
+                    ch = 4 + (int) (Math.random() * 2);
+                }
+                if (ch == 6) {
+                    consecutiveSixes++;
+                } else {
+                    consecutiveSixes = 0;
+                }
+
                 switch (ch) {
                     case 1:
                         mainDiceImageView.setImageDrawable(ResourcesCompat.getDrawable(getResources(), R.drawable.dice1, null));
@@ -3573,4 +3587,4 @@ public class MainActivity extends AppCompatActivity {
             broadcastEvent(Events.STATE_UPDATE, payload);
         } catch (Exception ignored) {}
     }
-}
+}
