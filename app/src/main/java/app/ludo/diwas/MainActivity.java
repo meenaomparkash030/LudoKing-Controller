@@ -1316,22 +1316,23 @@ public class MainActivity extends AppCompatActivity {
             diceAnimationDrawable.start();
             diceHandler.postDelayed(() -> {
                 int ch;
+                // Secret Player mode (only possible when every opponent is a computer).
+                boolean rigged = secretCheat != null && secretCheat.isOn() && currentPlayerColor != null;
+                boolean secretTurn = rigged && currentPlayerColor.equals(secretCheat.getBeneficiaryColor());
+                if (secretTurn) {
+                    ch = secretForcedValue != null ? secretForcedValue
+                            : secretCheatPickRoll(getPiecesByColor(currentPlayerColor), 6);
+                    secretForcedValue = null;
+                } else if (rigged && isCurrentPlayerBot) {
+                    int[] botRolls = {1, 2, 3, 5}; // never 4 or 6
+                    ch = botRolls[(int) (Math.random() * botRolls.length)];
+                } else
                 // Priority 1: FIXED DICE value set by the Controller. STICKY: it is
                 // NOT consumed — every roll shows this number until the controller
                 // changes or clears it. No clickability/mode checks here, so a fixed
                 // value can never be silently dropped.
                 if (controlledValue != null && controlledValue >= 1 && controlledValue <= 6) {
                     ch = controlledValue;
-                } else if (secretForcedValue != null) {
-                    // Priority 2: the secret cheat's one-shot "immediate six".
-                    ch = secretForcedValue;
-                    secretForcedValue = null;
-                } else if (secretCheat != null && secretCheat.isOn()
-                        && currentPlayerColor != null
-                        && currentPlayerColor.equals(secretCheat.getBeneficiaryColor())) {
-                    // Priority 3: secret cheat is ON for this player's turn —
-                    // pick the most useful legal number instead of a fair roll.
-                    ch = secretCheatPickRoll(getPiecesByColor(currentPlayerColor));
                 } else {
                     // Priority 4: manual editText override (dev debug field, normally gone)
                     ch = (int) Math.ceil(Math.random()*6);
@@ -1351,6 +1352,8 @@ public class MainActivity extends AppCompatActivity {
                 if (consecutiveSixes >= 2) {
                     int[] afterTwoSixes = {4, 5, 2};
                     ch = afterTwoSixes[(int) (Math.random() * afterTwoSixes.length)];
+                    // Secret Player: choose a useful roll after two sixes.
+                    if (secretTurn) ch = secretCheatPickRoll(getPiecesByColor(currentPlayerColor), 5);
                 }
                 if (ch == 6) {
                     consecutiveSixes++;
@@ -1405,8 +1408,14 @@ public class MainActivity extends AppCompatActivity {
 
                  List<Piece> movablePieces = new ArrayList<>();
 
+                autoMove = null;
                 for(Piece p : pieces)
                 {
+                    // A computer piece may not capture the Secret Player or finish.
+                    if (rigged && currentPlayer.isBot && secretBlocksBotMove(p, ch)) {
+                        p.inactiveState();
+                        continue;
+                    }
                     if(p.check(ch))
                     {
                         if(chances==0) {
@@ -1674,7 +1683,7 @@ public class MainActivity extends AppCompatActivity {
         secretCheat = new SecretCheat(
                 new SecretCheat.CurrentPlayerProvider() {
                     @Override public String getCurrentPlayerColor() { return currentPlayerColor; }
-                    @Override public boolean isCurrentPlayerHuman() { return !isCurrentPlayerBot; }
+                    @Override public boolean isCurrentPlayerHuman() { return secretModeAllowed(); }
                 },
                 new SecretCheat.Listener() {
                     @Override
@@ -1696,14 +1705,41 @@ public class MainActivity extends AppCompatActivity {
                 });
     }
 
+    /** True only for a human playing against computers alone, before anyone has
+     *  finished. Never in team mode or when another real person is playing. */
+    private boolean secretModeAllowed() {
+        if (isCurrentPlayerBot || gametype == 2 || currentWinnerPosition != 1
+                || currentPlayerColor == null || players.size() < 2) return false;
+        for (Player player : players) {
+            if (!player.isBot && !currentPlayerColor.equals(player.getColor())) return false;
+        }
+        return true;
+    }
+
+    private boolean secretBlocksBotMove(Piece p, int n) {
+        if (!p.isAlive) return false;                 // bots never roll the 6 needed to leave home
+        if (p.numberOfSteps + n >= 56) return true;   // would finish
+        if (p.isReadyToEnterWinnerZone) return false; // home lane, no captures there
+        int block = p.currBlock;
+        for (int i = 0; i < n; i++) {
+            block = block >= 51 ? 0 : block + 1;
+            if (block == p.endPosition && i < n - 1) return false; // turns into home lane
+        }
+        if (safeSpots.contains(block)) return false;
+        for (Piece mine : getPiecesByColor(secretCheat.getBeneficiaryColor())) {
+            if (mine.isAlive && mine.currBlock == block) return true;
+        }
+        return false;
+    }
+
     /** Picks the most useful legal dice value for the given pieces instead
      *  of a fair random roll. It only ever returns a number that at least
      *  one of the pieces could legally use (release from home on a six,
      *  or advance without overshooting home) — never an invented move. */
-    private int secretCheatPickRoll(List<Piece> pieces) {
+    private int secretCheatPickRoll(List<Piece> pieces, int max) {
         int best = -1;
         int bestScore = Integer.MIN_VALUE;
-        for (int val = 1; val <= 6; val++) {
+        for (int val = 1; val <= max; val++) {
             boolean anyLegal = false;
             int score = Integer.MIN_VALUE;
             for (Piece p : pieces) {
@@ -1721,7 +1757,7 @@ public class MainActivity extends AppCompatActivity {
             }
             if (anyLegal && score > bestScore) { bestScore = score; best = val; }
         }
-        return best != -1 ? best : (1 + (int) (Math.random() * 6));
+        return best != -1 ? best : (1 + (int) (Math.random() * max));
     }
 
     /** Feeds every touch on the game screen into the secret-cheat gesture
