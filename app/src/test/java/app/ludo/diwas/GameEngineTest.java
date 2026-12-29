@@ -77,12 +77,12 @@ public class GameEngineTest {
     }
 
     @Test
-    public void dice_afterTwoSixes_nextRollIsFourOrFive() {
+    public void dice_afterTwoSixes_nextRollIsFourFiveOrTwo() {
         diceEngine.roll(true, 6);
         diceEngine.roll(true, 6);
         int third = diceEngine.roll(true, 6);
-        assertTrue("Third roll after two sixes must be 4 or 5",
-                third == 4 || third == 5);
+        assertTrue("Third roll after two sixes must be 4, 5 or 2",
+                third == 4 || third == 5 || third == 2);
         assertEquals(0, diceEngine.getConsecutiveSixes());
         assertFalse(diceEngine.isThreeConsecutiveSixes());
     }

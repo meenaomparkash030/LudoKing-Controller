@@ -1155,6 +1155,8 @@ public class MainActivity extends AppCompatActivity {
 
         /** Prevent more than two sixes in a row for this player's dice. */
         int consecutiveSixes = 0;
+        /** Colour that the current six streak belongs to. */
+        String sixStreakColor = null;
 
         /** One-shot value queued by the secret cheat's "immediate six on
          *  activation" rule. Unlike controlledValue this is NOT sticky —
@@ -1200,7 +1202,7 @@ public class MainActivity extends AppCompatActivity {
             diceImgView.setOnClickListener(new View.OnClickListener() {
                 @Override
                 public void onClick(View view) {
-                    if(!isRolling && (isDiceClickable || isDiceMovableExtraChance)) {
+                    if(!isRolling && !isCurrentPlayerBot && (isDiceClickable || isDiceMovableExtraChance)) {
                         hintArrow.setVisibility(GONE);
                         roll();
                     }
@@ -1340,9 +1342,15 @@ public class MainActivity extends AppCompatActivity {
                     } catch (Exception e) {}
                 }
                 // After two consecutive sixes, the next roll is restricted
-                // to 4 or 5 (including controller/cheat overrides).
+                // to 4, 5 or 2 (including controller/cheat overrides).
+                // The streak is counted separately for each player's turn.
+                if (currentPlayerColor != null && !currentPlayerColor.equals(sixStreakColor)) {
+                    sixStreakColor = currentPlayerColor;
+                    consecutiveSixes = 0;
+                }
                 if (consecutiveSixes >= 2) {
-                    ch = 4 + (int) (Math.random() * 2);
+                    int[] afterTwoSixes = {4, 5, 2};
+                    ch = afterTwoSixes[(int) (Math.random() * afterTwoSixes.length)];
                 }
                 if (ch == 6) {
                     consecutiveSixes++;
@@ -1517,7 +1525,6 @@ public class MainActivity extends AppCompatActivity {
                         String colour = players.get(y).getColor();
                         if (!colour.equals(currentPlayerColor)) {
                             List<Piece> enemypieces = getPiecesByColor(colour);
-                            Toast.makeText(MainActivity.this, colour, Toast.LENGTH_SHORT).show();
                             for (Piece tp : enemypieces) {
                                 if (tp.isAlive) {
                                     for (Piece mp : movablePieces) {
