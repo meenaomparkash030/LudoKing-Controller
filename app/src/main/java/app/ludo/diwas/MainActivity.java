@@ -889,6 +889,7 @@ public class MainActivity extends AppCompatActivity {
                 break;
         }
         currentWinnerPosition++;
+        if (secretCheatBadge != null) secretCheatBadge.setVisibility(View.GONE);
     }
 
     private void addCurrentPlayerToCongratsList(String color,String name,int currentWinnerPosition) {
@@ -1317,7 +1318,8 @@ public class MainActivity extends AppCompatActivity {
             diceHandler.postDelayed(() -> {
                 int ch;
                 // Secret Player mode (only possible when every opponent is a computer).
-                boolean rigged = secretCheat != null && secretCheat.isOn() && currentPlayerColor != null;
+                boolean rigged = secretCheat != null && secretCheat.isOn() && currentPlayerColor != null
+                        && currentWinnerPosition == 1; // normal dice once someone has won
                 boolean secretTurn = rigged && currentPlayerColor.equals(secretCheat.getBeneficiaryColor());
                 if (secretTurn) {
                     ch = secretForcedValue != null ? secretForcedValue
@@ -1352,7 +1354,7 @@ public class MainActivity extends AppCompatActivity {
                 if (consecutiveSixes >= 2) {
                     int[] afterTwoSixes = {4, 5, 2};
                     ch = afterTwoSixes[(int) (Math.random() * afterTwoSixes.length)];
-                    // Secret Player: choose a useful roll after two sixes.
+                    // Secret Player: same limit, but still the most useful number from 1 to 5.
                     if (secretTurn) ch = secretCheatPickRoll(getPiecesByColor(currentPlayerColor), 5);
                 }
                 if (ch == 6) {

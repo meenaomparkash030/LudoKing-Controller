@@ -69,7 +69,7 @@ public class ConnectionManager {
     public void startDiscovery() {
         if (!pairingManager.isControllerModeEnabled()) return;
         if (discovery.isRunning()) return;
-        discovery.start(getPort(), pairingManager.getPairingPin(), "Ludo King By Diwas");
+        discovery.start(getPort(), pairingManager.getPairingPin(), "LUDO KING BY SUMIT");
     }
 
     /** True when the TCP server is actually listening. */

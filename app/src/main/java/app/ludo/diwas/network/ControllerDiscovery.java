@@ -40,14 +40,14 @@ public class ControllerDiscovery {
 
     private int gamePort = LocalConnection.DEFAULT_PORT;
     private String pin = "";
-    private String deviceName = "Ludo King By Diwas";
+    private String deviceName = "LUDO KING BY SUMIT";
     private boolean autoPair = true;
 
     /** Starts the beacon. Safe to call multiple times. */
     public synchronized void start(int gamePort, String pin, String deviceName) {
         this.gamePort = gamePort;
         this.pin = pin == null ? "" : pin;
-        this.deviceName = deviceName == null ? "Ludo King By Diwas" : deviceName;
+        this.deviceName = deviceName == null ? "LUDO KING BY SUMIT" : deviceName;
         if (running) return;
         running = true;
 
